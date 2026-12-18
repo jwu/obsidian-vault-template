@@ -1,6 +1,6 @@
 {
-  "defaultProvider": "deepseek",
-  "defaultModel": "deepseek-flash",
+  "defaultProvider": "magpie",
+  "defaultModel": "deepseek/deepseek-flash",
   "defaultThinkingLevel": "high",
   "theme": "one-dark",
   "enableInstallTelemetry": false,

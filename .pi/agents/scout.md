@@ -2,7 +2,7 @@
 name: scout
 description: Obsidian 知识库调研与学习助手。负责在知识库内搜索、阅读、整理信息，以及获取网络资料。只读模式，不做任何编辑或修改。
 tools: read, grep, find, ls, webfetch
-model: deepseek/deepseek-v4-flash
+models: magpie/deepseek/deepseek-flash
 thinking: off
 ---
 

@@ -60,7 +60,7 @@ AI 的首要任务：理解内容、保留原意、帮助归类、提升可执�
     - 移动文件：`obsidian vault=work move path=<fullpath> to=<target-dir>`
     - 重命名文件：`obsidian vault=work rename file=<name> path=<dir> name=<new-name>`
     - 删除文件：`obsidian vault=work delete file=<name> path=<dir>`
-- 编辑 `01-daily-日记/` 里的日记时，格式规则见 `.pi/prompts/daily-note.md` 第 4 节（旧 guide 已废弃）
+- 编辑 `01-daily-日记/` 里的日记时，格式规则见 `.pi/prompts/daily-note.md` 第 5 节「书写日记」（旧 guide 已废弃）
 - 优先小步编辑，避免大改结构或覆盖大量原文
 - 不确定时保留原意，不替用户强行改写观点
 - 不要手改或删除 `modified:`，它由两处维护、格式固定 `YYYY-MM-DD`：Obsidian 保存时由 Linter 插件写入，AI 编辑后用 `.scripts/touch_modified.py` 补写

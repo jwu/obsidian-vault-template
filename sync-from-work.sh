@@ -1,12 +1,12 @@
 #!/bin/bash
 # sync-from-work.sh
-# 从 ~/work/ 同步模板工程相关改动到当前模板仓库
+# 从 ~/dev/jwu/work/ 同步模板工程相关改动到当前模板仓库
 #
 # 用法: ./sync-from-work.sh [--dry-run]
 #   --dry-run  仅显示将要执行的操作，不实际修改文件
 set -euo pipefail
 
-WORK="${HOME}/work"
+WORK="${HOME}/dev/jwu/work"
 TEMPLATE="$(cd "$(dirname "$0")" && pwd)"
 DRY_RUN=false
 
@@ -54,6 +54,12 @@ echo ""
 # ═══════════════════════════════════════════
 # 1. .obsidian/ — 排除本地/个人部分
 # ═══════════════════════════════════════════
+# 插件配置需要先脱敏，缺少 Python 时在同步前退出。
+if ! command -v python3 >/dev/null 2>&1; then
+    warn "插件配置脱敏需要 python3，未执行同步"
+    exit 1
+fi
+
 info "1/7  .obsidian/ (排除本地部分)"
 $RSYNC --delete \
     --exclude='workspace*.json' \
@@ -61,7 +67,47 @@ $RSYNC --delete \
     --exclude='logs/' \
     --exclude='icons/' \
     --exclude='image-converter-image-alignments.json' \
+    --exclude='/plugins/iconic/data.json' \
+    --exclude='/plugins/iconic/data.json.backup*' \
+    --exclude='/plugins/obsidian-enhancing-export/data.json' \
     "${WORK}/.obsidian/" "${TEMPLATE}/.obsidian/"
+
+# 直接从工作库读取，过滤后再写入模板，避免原始配置落盘。
+python3 - "${WORK}" "${TEMPLATE}" "${DRY_RUN}" <<'PY'
+import json
+import re
+import sys
+from pathlib import Path
+
+source, target = (Path(root) / '.obsidian/plugins' for root in sys.argv[1:3])
+dry_run = sys.argv[3] == 'true'
+for path in [
+    source / 'iconic/data.json',
+    *sorted((source / 'iconic').glob('data.json.backup*')),
+    source / 'obsidian-enhancing-export/data.json',
+]:
+    if not path.is_file():
+        continue
+    data = json.loads(path.read_text(encoding='utf-8'))
+    if path.parent.name == 'iconic':
+        icons = data.get('fileIcons', {})
+        for entry in list(icons):
+            if re.fullmatch(r'91-[^/]+-经营数据', entry.partition('/')[0]):
+                del icons[entry]
+    elif 'lastExportDirectory' in data:
+        data['lastExportDirectory'] = {}
+
+    relative = path.relative_to(source)
+    dest = target / relative
+    content = json.dumps(data, ensure_ascii=False, indent=2)
+    if dest.is_file() and dest.read_text(encoding='utf-8') == content:
+        continue
+    if dry_run:
+        print(f'[dry-run] 插件配置脱敏同步 {relative}')
+    else:
+        dest.write_text(content, encoding='utf-8')
+        print(f'插件配置脱敏同步 {relative}')
+PY
 
 # ═══════════════════════════════════════════
 # 2. .pi/ — 排除本地依赖
@@ -135,6 +181,10 @@ for f in "${ROOT_FILES[@]}"; do
         warn "${f} 在 work 中不存在，跳过"
     fi
 done
+
+# 只同步日记流程需要的脚本，保留它相对库根目录的位置。
+$MKDIR "${TEMPLATE}/.scripts"
+$RSYNC "${WORK}/.scripts/touch_modified.py" "${TEMPLATE}/.scripts/"
 
 # ── 模板专用忽略规则 ──
 # .gitignore 会被 work 版本覆盖，这里幂等补回模板独有的忽略规则，
@@ -256,11 +306,8 @@ echo ""
 info "7/7  敏感字段扫描 (仅告警，不阻断)"
 echo "  扫描 .obsidian/ 、99-system/ 与根配置文件；命中只提示，不阻断同步"
 
-if ! command -v python3 >/dev/null 2>&1; then
-    warn "python3 不可用，跳过敏感字段扫描"
-else
-    # 退出码始终为 0：发现敏感字段只提示，不打断同步流程
-    python3 - "${TEMPLATE}" <<'PY' || true
+# 发现敏感字段只提示，不打断同步流程
+python3 - "${TEMPLATE}" <<'PY' || true
 import os
 import re
 import subprocess
@@ -361,7 +408,6 @@ else:
         print("    %s:%d  %s = %s%s" % (rel_path, lineno, field, masked, tag))
     print("    → 若为真实凭据：改用占位符，或把该文件加入 .gitignore")
 PY
-fi
 
 echo ""
 echo "  建议下一步:"

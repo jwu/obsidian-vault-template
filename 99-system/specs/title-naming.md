@@ -1,6 +1,6 @@
 ---
 created: 2026-10-30
-modified: 2026-10-30
+modified: 2026-12-18
 tags:
   - system
   - naming
@@ -35,7 +35,7 @@ tags:
 
 | 对象 | 母语/地区 | 标题写法 |
 | --- | --- | --- |
-| 吴杰 | 中文 | 吴杰 |
+| 李明 | 中文 | 李明 |
 | Andrej Karpathy | 英语 | Andrej Karpathy |
 | 吉田明彦 | 日语，有汉字名 | 吉田明彦 |
 | たかゆ | 日语，只有假名 | Takayu(たかゆ) |
